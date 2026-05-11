@@ -15,7 +15,6 @@
 #define MIN_FILL        0.10f
 #define BORDER          8
 
-/* ---------------------------------------------------------------- I/O */
 unsigned char* load_png(const char* fn, unsigned int* w, unsigned int* h)
 {
     unsigned char* img = NULL;
@@ -34,14 +33,12 @@ void write_png(const char* fn, const unsigned char* img,
     free(png);
 }
 
-/* ---------------------------------------------------------------- RGBA -> gray */
 static void rgba_to_gray(const unsigned char* src, float* dst, unsigned int n)
 {
     for (unsigned int i = 0; i < n; i++)
         dst[i] = (src[i*4]*299u + src[i*4+1]*587u + src[i*4+2]*114u) / 1000.0f;
 }
 
-/* ---------------------------------------------------------------- насыщенность пикселя */
 static float pixel_sat(const unsigned char* p)
 {
     float rg = fabsf((float)p[0]-(float)p[1]);
@@ -50,8 +47,7 @@ static float pixel_sat(const unsigned char* p)
     return (rg+rb+gb)/3.0f;
 }
                                          */
-static void gauss_blur(const float* src, float* dst,
-                       unsigned int w, unsigned int h)
+static void gauss_blur(const float* src, float* dst, unsigned int w, unsigned int h)
 {
     memcpy(dst, src, w*h*sizeof(float));
     for (unsigned int i = 1; i < h-1; i++)
@@ -62,8 +58,7 @@ static void gauss_blur(const float* src, float* dst,
                 0.075f*src[w*(i+1)+(j-1)] + 0.124f*src[w*(i+1)+j] + 0.075f*src[w*(i+1)+(j+1)];
 }
 
-static void box_filter_reflect(const float* src, float* dst,
-                                unsigned int W, unsigned int H, int win)
+static void box_filter_reflect(const float* src, float* dst, unsigned int W, unsigned int H, int win)
 {
     int half = win / 2;
     /* --- горизонтальный проход --- */
@@ -71,9 +66,8 @@ static void box_filter_reflect(const float* src, float* dst,
     for (unsigned int i = 0; i < H; i++) {
         /* бегущая сумма по строке */
         double s = 0.0;
-        /* начальное окно [-half .. half-1] с reflect-паддингом */
         for (int dj = -half; dj < half; dj++) {
-            int j = dj < 0 ? -dj - 1 : dj;          /* reflect */
+            int j = dj < 0 ? -dj - 1 : dj;         
             if (j >= (int)W) j = 2*(int)W - j - 2;
             s += src[i*W+(unsigned int)j];
         }
@@ -114,10 +108,7 @@ static void box_filter_reflect(const float* src, float* dst,
     free(row_sum);
 }
 
-static int bfs(unsigned char* vis, const unsigned char* bin,
-               int* queue, unsigned int w, unsigned int h,
-               unsigned int si, unsigned int sj,
-               int* mini, int* maxi, int* minj, int* maxj)
+static int bfs(unsigned char* vis, const unsigned char* bin,int* queue, unsigned int w, unsigned int h, unsigned int si, unsigned int sj, int* mini, int* maxi, int* minj, int* maxj)
 {
     static const int DI[4]={-1,1, 0,0};
     static const int DJ[4]={ 0,0,-1,1};
@@ -141,9 +132,7 @@ static int bfs(unsigned char* vis, const unsigned char* bin,
     return size;
 }
 
-static void build_land_mask(const float* blurred, const unsigned char* rgba,
-                            unsigned char* out_land,
-                            unsigned int w, unsigned int h)
+static void build_land_mask(const float* blurred, const unsigned char* rgba, unsigned char* out_land, unsigned int w, unsigned int h)
 {
     unsigned int total = w*h;
     unsigned char* bright = (unsigned char*)calloc(total, 1);
@@ -183,9 +172,7 @@ static void build_land_mask(const float* blurred, const unsigned char* rgba,
     free(land_raw);
 }
 
-static void draw_circle(unsigned char* rgba, unsigned int w, unsigned int h,
-                        int cx, int cy, int r,
-                        unsigned char R, unsigned char G, unsigned char B)
+static void draw_circle(unsigned char* rgba, unsigned int w, unsigned int h, int cx, int cy, int r, unsigned char R, unsigned char G, unsigned char B)
 {
     int x=0, y=r, d=3-2*r;
     while (x<=y) {
@@ -203,10 +190,7 @@ static void draw_circle(unsigned char* rgba, unsigned int w, unsigned int h,
     }
 }
 
-static int detect(const float* blurred, const float* loc_mean,
-                  const unsigned char* land,
-                  unsigned int w, unsigned int h,
-                  unsigned char* out_rgba)
+static int detect(const float* blurred, const float* loc_mean, const unsigned char* land, unsigned int w, unsigned int h, unsigned char* out_rgba)
 {
     unsigned int total = w*h;
     unsigned char* binary = (unsigned char*)calloc(total, 1);
